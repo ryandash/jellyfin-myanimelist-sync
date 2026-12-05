@@ -699,6 +699,7 @@ namespace jellyfin_ani_sync {
                     // Jellyfin reports a movie only after playback completes, so the
                     // completion and count update can be performed in one atomic PUT.
                     int nextRewatchCount = (listStatus.RewatchCount ?? 0) + 1;
+                    DateTime? movieFinishDate = string.IsNullOrWhiteSpace(listStatus.FinishDate) ? DateTime.Now : null;
                     _logger.LogInformation($"({ApiName}) Movie ({GetAnimeTitle(detectedAnime)}) replay completed; setting rewatch count to {nextRewatchCount}");
                     var movieResponse = await ApiCallHelpers.UpdateAnime(
                         detectedAnime.Id,
@@ -707,6 +708,7 @@ namespace jellyfin_ani_sync {
                         isRewatching: false,
                         numberOfTimesRewatched: nextRewatchCount,
                         startDate: rewatchStartDate,
+                        endDate: movieFinishDate,
                         alternativeId: detectedAnime.AlternativeId,
                         ids: _apiIds,
                         isShow: false);
@@ -726,6 +728,9 @@ namespace jellyfin_ani_sync {
                     int? nextRewatchCount = singleEpisodeAnime
                         ? (listStatus.RewatchCount ?? 0) + 1
                         : null;
+                    DateTime? singleEpisodeFinishDate = singleEpisodeAnime && string.IsNullOrWhiteSpace(listStatus.FinishDate)
+                        ? DateTime.Now
+                        : null;
                     _logger.LogInformation(singleEpisodeAnime
                         ? $"({ApiName}) Single-episode series ({GetAnimeTitle(detectedAnime)}) rewatch completed"
                         : $"({ApiName}) Episode 1 played for completed series ({GetAnimeTitle(detectedAnime)}); starting rewatch while keeping status Completed");
@@ -737,6 +742,7 @@ namespace jellyfin_ani_sync {
                         isRewatching: !singleEpisodeAnime,
                         numberOfTimesRewatched: nextRewatchCount,
                         startDate: rewatchStartDate,
+                        endDate: singleEpisodeFinishDate,
                         alternativeId: detectedAnime.AlternativeId,
                         ids: _apiIds,
                         isShow: true);
@@ -757,6 +763,9 @@ namespace jellyfin_ani_sync {
                 int? rewatchCount = rewatchComplete
                     ? (listStatus.RewatchCount ?? 0) + 1
                     : null;
+                DateTime? rewatchEndDate = rewatchComplete && string.IsNullOrWhiteSpace(listStatus.FinishDate)
+                    ? DateTime.Now
+                    : null;
 
                 _logger.LogInformation(rewatchComplete
                     ? $"({ApiName}) Rewatch of {GetAnimeTitle(detectedAnime)} completed; clearing rewatching flag and incrementing count"
@@ -772,6 +781,7 @@ namespace jellyfin_ani_sync {
                     isRewatching: !rewatchComplete,
                     numberOfTimesRewatched: rewatchCount,
                     startDate: rewatchStartDate,
+                    endDate: rewatchEndDate,
                     alternativeId: detectedAnime.AlternativeId,
                     ids: _apiIds,
                     isShow: true);
