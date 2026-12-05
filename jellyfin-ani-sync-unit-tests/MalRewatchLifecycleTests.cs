@@ -5,6 +5,7 @@ using jellyfin_ani_sync;
 using jellyfin_ani_sync.Api;
 using jellyfin_ani_sync.Configuration;
 using jellyfin_ani_sync.Helpers;
+using jellyfin_ani_sync.Models;
 using jellyfin_ani_sync.Models.Mal;
 using Microsoft.Extensions.Logging.Abstractions;
 using MediaBrowser.Controller.Entities.Movies;
