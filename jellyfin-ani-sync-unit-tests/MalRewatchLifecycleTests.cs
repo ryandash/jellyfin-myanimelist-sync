@@ -7,6 +7,8 @@ using jellyfin_ani_sync.Configuration;
 using jellyfin_ani_sync.Helpers;
 using jellyfin_ani_sync.Models.Mal;
 using Microsoft.Extensions.Logging.Abstractions;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.Entities.TV;
 using Moq;
 using NUnit.Framework;
 
@@ -54,7 +56,7 @@ public class MalRewatchLifecycleTests {
     }
 
     private static Anime CompletedAnime(int episodeCount, int watchedEpisodes = 0, int? rewatchCount = 0,
-        bool isRewatching = false, string startDate = "2020-01-01") => new() {
+        bool isRewatching = false, string? startDate = "2020-01-01") => new() {
         Id = 42,
         Title = "Test anime",
         NumEpisodes = episodeCount,
@@ -63,7 +65,7 @@ public class MalRewatchLifecycleTests {
             NumEpisodesWatched = watchedEpisodes,
             RewatchCount = rewatchCount,
             IsRewatching = isRewatching,
-            StartDate = startDate
+            StartDate = startDate!
         }
     };
 
