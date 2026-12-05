@@ -57,7 +57,7 @@ public class MalRewatchLifecycleTests {
     }
 
     private static Anime CompletedAnime(int episodeCount, int watchedEpisodes = 0, int? rewatchCount = 0,
-        bool isRewatching = false, string? startDate = "2020-01-01") => new() {
+        bool isRewatching = false, string? startDate = "2020-01-01", string? finishDate = null) => new() {
         Id = 42,
         Title = "Test anime",
         NumEpisodes = episodeCount,
@@ -66,7 +66,8 @@ public class MalRewatchLifecycleTests {
             NumEpisodesWatched = watchedEpisodes,
             RewatchCount = rewatchCount,
             IsRewatching = isRewatching,
-            StartDate = startDate!
+            StartDate = startDate!,
+            FinishDate = finishDate!
         }
     };
 
@@ -80,7 +81,7 @@ public class MalRewatchLifecycleTests {
         api.Verify(x => x.UpdateAnime(
             42, 1, Status.Completed, true, null,
             It.Is<DateTime?>(date => date.HasValue),
-            null, null,
+            It.Is<DateTime?>(date => date.HasValue), null,
             It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
             true), Times.Once);
     }
@@ -110,7 +111,7 @@ public class MalRewatchLifecycleTests {
 
         api.Verify(x => x.UpdateAnime(
             42, 12, Status.Completed, false, 3,
-            null, null, null,
+            null, It.Is<DateTime?>(date => date.HasValue), null,
             It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
             true), Times.Once);
     }
@@ -156,7 +157,7 @@ public class MalRewatchLifecycleTests {
         api.Verify(x => x.UpdateAnime(
             42, 1, Status.Completed, false, 5,
             It.Is<DateTime?>(date => date.HasValue),
-            null, null,
+            It.Is<DateTime?>(date => date.HasValue), null,
             It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
             false), Times.Once);
     }
@@ -191,4 +192,19 @@ public class MalRewatchLifecycleTests {
             It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
             It.IsAny<bool?>()), Times.Never);
     }
+    [Test]
+    public async Task RewatchCompletionPreservesExistingFinishDate() {
+        var (provider, api) = CreateProvider(typeof(Episode));
+        var anime = CompletedAnime(12, watchedEpisodes: 11, rewatchCount: 2,
+            isRewatching: true, finishDate: "2021-05-10");
+
+        Assert.That(await provider.CheckIfRewatchCompleted(anime, 12, false), Is.True);
+
+        api.Verify(x => x.UpdateAnime(
+            42, 12, Status.Completed, false, 3,
+            null, null, null,
+            It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
+            true), Times.Once);
+    }
+
 }
