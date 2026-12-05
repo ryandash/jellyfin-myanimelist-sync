@@ -1,83 +1,20 @@
-8e5d95c Version bump + workflow update
+8c91926 Update jellyfin-ani-sync.sln
 
-- Bump version after merge with origin and refactor
+6d6f68a Bump plugin version to 1.7.0.3
+d4fbc3a Correct finish-date lifecycle test expectations
+4a3ef0b Test MAL rewatch finish date behavior
+7caa686 Set MAL finish date when a rewatch completes
+8c17bd3 Import shared anime status model in lifecycle tests
+81be3a9 Bump plugin version to 1.7.0.2
+dde64a1 Fix test imports and nullable start date
+8999b36 Add MAL rewatch lifecycle regression tests
+3c9f4a2 Fix MAL completed rewatch lifecycle
+2ba7f5b Bump version to 1.7.0.1
+a7a7a90 Use MAL response count when completing rewatches
+3d2d0b7 Test MAL rewatch count deserialization
+ce42c97 Continue active MAL rewatches when auto-rewatch is disabled
+34d0c90 Deserialize MAL rewatch count
+2b805dd Keep MAL completed status during rewatches
+e2d4124 Update build and publish.yaml
 
-- Improve workflow
-
-f7904ef Add back MyAnimeList Provider
-
-- Add back MyAnimeList id provider
-
-9ec53ae Revert to origin/main
-
-7a3d395 updating manifest
-
-63aedfc updating package references for unit tests
-
-e737861 updating jellyfin packages
-
-598dc59 remove unused season property
-
-8b3cf30 test: parametrize first-episode rewatch test across Mal/AniList/Shikimori
-
-04f88e6 test: fix stale AniList expectation in UpdateAnimeReWatchingInProgress
-
-9466d39 fix: sync Shikimori rewatch progress
-
-4179089 fix: use shikimori.io for authenticated API calls
-
-0cd3eee updating beta manifest
-
-ba73c77 updating dockerfile dotnet sdk version
-
-ff4af06 updating packages and framework for Jellyfin v12
-
-a66ba40 Update radme with manami-project/anime-offline-database archival and new alternative link
-
-588be4a updating beta manifest
-
-e05523b ignore media items with specific tag
-
-a6648e2 Add Monogatari season resolution fixtures (#1)
-
-Twelve AniDB entries share TVDB 102261: six on TVDB season 0, and six
-each owning one sequential season. Trimmed copies of real
-anime-list-full.xml rows.
-
-This is the shape a long-running franchise takes in a Shokofin library,
-where every arc is a separate AniDB series behind a single TVDB entry.
-Complements the existing Bleach fixture, which covers many entries
-crowded onto one season; this covers many entries spread across
-sequential seasons instead.
-
-Two tests: each numbered season resolves to its own AniDB series, and
-the season 0 rows are never selected for a numbered season.
-7a36920 adding case insensitive comparisons to the other provider ID lookups; not assuming shoko metadata is present during merge check; remove offset removal from absolute episode number
-
-e87e75a ading null check
-
-2c5aedf fix: only check rewatch completed if anime is not on plan to watch list
-
-9ac97a0 fix: update AniList anime status from 'Plan to watch' to 'Watching'
-
-8a33525 Subtracted mapping offset in absolute-episode match; Routed merged-season lookup through GetAniDbByEpisodeOffset; Logged diagnostics at debug
-
-10dca70 reinstating #216 fix
-
-4098f52 ShokoServer, Fix AniDB resolution for sequels, split cours and title-search fallbacks
-
-5caa5cf attempt to use mapping offset if available during season lookup
-
-8aa8aa0 updating manifest
-
-be5af5b fix: strip trailing slash from custom ARM base URL
-
-91736d9 update beta manifest
-
-3d7b2cc added custom domain support for shikimori
-
-2e1ccc7 updating beta manifest
-
-f05e7fc update the currently implemented rate limiting
-
-08cd4bf Update manifest
+c9b7d05 Update manifest
