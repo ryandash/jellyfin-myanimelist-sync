@@ -81,7 +81,7 @@ public class MalRewatchLifecycleTests {
         api.Verify(x => x.UpdateAnime(
             42, 1, Status.Completed, true, null,
             It.Is<DateTime?>(date => date.HasValue),
-            It.Is<DateTime?>(date => date.HasValue), null,
+            null, null,
             It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
             true), Times.Once);
     }
@@ -142,7 +142,7 @@ public class MalRewatchLifecycleTests {
         api.Verify(x => x.UpdateAnime(
             42, 1, Status.Completed, false, 1,
             It.Is<DateTime?>(date => date.HasValue),
-            null, null,
+            It.Is<DateTime?>(date => date.HasValue), null,
             It.IsAny<AnimeOfflineDatabaseHelpers.OfflineDatabaseResponse>(),
             true), Times.Once);
     }
