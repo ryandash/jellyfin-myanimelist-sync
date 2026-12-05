@@ -678,105 +678,117 @@ namespace jellyfin_ani_sync {
             }
         }
 
-        private async Task<bool> CheckIfRewatchCompleted(Anime detectedAnime, int indexNumber, bool overrideCheckRewatch) {
-            // MyAnimeList keeps a rewatch in the Completed list. Handle this explicitly so
-            // the status never changes to Watching and the rewatch counter is incremented once.
-            if (ApiName == ApiName.Mal && detectedAnime.MyListStatus?.Status == Status.Completed) {
-                if (!_userConfig.RewatchCompleted && !detectedAnime.MyListStatus.IsRewatching) {
+        internal async Task<bool> CheckIfRewatchCompleted(Anime detectedAnime, int indexNumber, bool overrideCheckRewatch) {
+            // MAL keeps entries in Completed while a rewatch is in progress. Keep that
+            // status unchanged and update the rewatch flag/progress explicitly.
+            if (ApiName == ApiName.Mal && detectedAnime.MyListStatus?.Status == Status.Completed &&
+                _animeType is not null && (_animeType == typeof(Movie) || _animeType == typeof(Episode))) {
+                var listStatus = detectedAnime.MyListStatus;
+                if (!_userConfig.RewatchCompleted && !overrideCheckRewatch && !listStatus.IsRewatching) {
                     _logger.LogInformation($"({ApiName}) Rewatching completed entries is disabled; skipping {GetAnimeTitle(detectedAnime)}");
                     return true;
                 }
 
+                // MAL's start_date is optional. Preserve an existing date, but initialize
+                // it when an older list entry has no start date at all.
+                DateTime? rewatchStartDate = string.IsNullOrWhiteSpace(listStatus.StartDate)
+                    ? DateTime.Now
+                    : null;
+
                 if (_animeType == typeof(Movie)) {
-                    _logger.LogInformation($"({ApiName}) Movie ({GetAnimeTitle(detectedAnime)}) replay completed; refreshing MAL's rewatch count");
+                    // Jellyfin reports a movie only after playback completes, so the
+                    // completion and count update can be performed in one atomic PUT.
+                    int nextRewatchCount = (listStatus.RewatchCount ?? 0) + 1;
+                    DateTime? movieFinishDate = string.IsNullOrWhiteSpace(listStatus.FinishDate) ? DateTime.Now : null;
+                    _logger.LogInformation($"({ApiName}) Movie ({GetAnimeTitle(detectedAnime)}) replay completed; setting rewatch count to {nextRewatchCount}");
                     var movieResponse = await ApiCallHelpers.UpdateAnime(
                         detectedAnime.Id,
                         1,
                         Status.Completed,
                         isRewatching: false,
+                        numberOfTimesRewatched: nextRewatchCount,
+                        startDate: rewatchStartDate,
+                        endDate: movieFinishDate,
                         alternativeId: detectedAnime.AlternativeId,
                         ids: _apiIds,
                         isShow: false);
                     if (movieResponse == null) {
-                        _logger.LogError($"({ApiName}) Could not refresh movie status before incrementing rewatch count");
-                    } else {
-                        // MAL returns the authoritative current count in the update response.
-                        // Use it rather than the count from the earlier list lookup, which may be stale.
-                        var countResponse = await ApiCallHelpers.UpdateAnime(
-                            detectedAnime.Id,
-                            1,
-                            Status.Completed,
-                            isRewatching: false,
-                            numberOfTimesRewatched: movieResponse.NumTimesRewatched + 1,
-                            alternativeId: detectedAnime.AlternativeId,
-                            ids: _apiIds,
-                            isShow: false);
-                        if (countResponse == null) {
-                            _logger.LogError($"({ApiName}) Could not increment movie rewatch count");
-                        }
+                        _logger.LogError($"({ApiName}) Could not update completed movie rewatch count");
                     }
                     return true;
                 }
 
-                if (_animeType == typeof(Episode)) {
-                    if (!detectedAnime.MyListStatus.IsRewatching) {
-                        if (indexNumber != 1) {
-                            _logger.LogInformation($"({ApiName}) Completed series ({GetAnimeTitle(detectedAnime)}) only starts rewatching when episode 1 is played; skipping episode {indexNumber}");
-                            return true;
-                        }
-
-                        _logger.LogInformation($"({ApiName}) Episode 1 played for completed series ({GetAnimeTitle(detectedAnime)}); starting rewatch while keeping status Completed");
-                        var startResponse = await ApiCallHelpers.UpdateAnime(
-                            detectedAnime.Id,
-                            1,
-                            Status.Completed,
-                            isRewatching: true,
-                            alternativeId: detectedAnime.AlternativeId,
-                            ids: _apiIds,
-                            isShow: true);
-                        if (startResponse == null) {
-                            _logger.LogError($"({ApiName}) Could not start series rewatch");
-                        }
+                if (!listStatus.IsRewatching) {
+                    if (indexNumber != 1) {
+                        _logger.LogInformation($"({ApiName}) Completed series ({GetAnimeTitle(detectedAnime)}) only starts rewatching when episode 1 is played; skipping episode {indexNumber}");
                         return true;
                     }
 
-                    if (indexNumber <= detectedAnime.MyListStatus.NumEpisodesWatched) {
-                        _logger.LogInformation($"({ApiName}) Rewatch progress for {GetAnimeTitle(detectedAnime)} is already at episode {detectedAnime.MyListStatus.NumEpisodesWatched}; skipping episode {indexNumber}");
-                        return true;
-                    }
+                    bool singleEpisodeAnime = detectedAnime.NumEpisodes == 1;
+                    int? nextRewatchCount = singleEpisodeAnime
+                        ? (listStatus.RewatchCount ?? 0) + 1
+                        : null;
+                    DateTime? singleEpisodeFinishDate = singleEpisodeAnime && string.IsNullOrWhiteSpace(listStatus.FinishDate)
+                        ? DateTime.Now
+                        : null;
+                    _logger.LogInformation(singleEpisodeAnime
+                        ? $"({ApiName}) Single-episode series ({GetAnimeTitle(detectedAnime)}) rewatch completed"
+                        : $"({ApiName}) Episode 1 played for completed series ({GetAnimeTitle(detectedAnime)}); starting rewatch while keeping status Completed");
 
-                    bool rewatchComplete = detectedAnime.NumEpisodes > 0 && indexNumber >= detectedAnime.NumEpisodes;
-                    _logger.LogInformation(rewatchComplete
-                        ? $"({ApiName}) Rewatch of {GetAnimeTitle(detectedAnime)} completed; clearing rewatching flag"
-                        : $"({ApiName}) Updating rewatch progress for {GetAnimeTitle(detectedAnime)} to episode {indexNumber}");
-                    var progressResponse = await ApiCallHelpers.UpdateAnime(
+                    var startResponse = await ApiCallHelpers.UpdateAnime(
                         detectedAnime.Id,
-                        indexNumber,
+                        1,
                         Status.Completed,
-                        isRewatching: !rewatchComplete,
+                        isRewatching: !singleEpisodeAnime,
+                        numberOfTimesRewatched: nextRewatchCount,
+                        startDate: rewatchStartDate,
+                        endDate: singleEpisodeFinishDate,
                         alternativeId: detectedAnime.AlternativeId,
                         ids: _apiIds,
                         isShow: true);
-                    if (progressResponse == null) {
-                        _logger.LogError($"({ApiName}) Could not update rewatch progress");
-                    } else if (rewatchComplete) {
-                        // MAL's update response contains the authoritative current rewatch count.
-                        // Increment from that response so a stale earlier list result cannot overwrite it.
-                        var countResponse = await ApiCallHelpers.UpdateAnime(
-                            detectedAnime.Id,
-                            indexNumber,
-                            Status.Completed,
-                            isRewatching: false,
-                            numberOfTimesRewatched: progressResponse.NumTimesRewatched + 1,
-                            alternativeId: detectedAnime.AlternativeId,
-                            ids: _apiIds,
-                            isShow: true);
-                        if (countResponse == null) {
-                            _logger.LogError($"({ApiName}) Could not increment completed series rewatch count");
-                        }
+                    if (startResponse == null) {
+                        _logger.LogError($"({ApiName}) Could not start or complete series rewatch");
                     }
                     return true;
                 }
+
+                if (indexNumber <= listStatus.NumEpisodesWatched) {
+                    _logger.LogInformation($"({ApiName}) Rewatch progress for {GetAnimeTitle(detectedAnime)} is already at episode {listStatus.NumEpisodesWatched}; skipping episode {indexNumber}");
+                    return true;
+                }
+
+                // Unknown episode counts cannot be safely treated as complete. Keep the
+                // rewatch active until MAL/Jellyfin provides a known final episode number.
+                bool rewatchComplete = detectedAnime.NumEpisodes > 0 && indexNumber >= detectedAnime.NumEpisodes;
+                int? rewatchCount = rewatchComplete
+                    ? (listStatus.RewatchCount ?? 0) + 1
+                    : null;
+                DateTime? rewatchEndDate = rewatchComplete && string.IsNullOrWhiteSpace(listStatus.FinishDate)
+                    ? DateTime.Now
+                    : null;
+
+                _logger.LogInformation(rewatchComplete
+                    ? $"({ApiName}) Rewatch of {GetAnimeTitle(detectedAnime)} completed; clearing rewatching flag and incrementing count"
+                    : $"({ApiName}) Updating rewatch progress for {GetAnimeTitle(detectedAnime)} to episode {indexNumber}");
+
+                // Progress, rewatch flag, and count are written together. This avoids the
+                // previous two-PUT failure mode where the flag could clear but the count
+                // increment could fail, leaving no reliable way to retry the increment.
+                var progressResponse = await ApiCallHelpers.UpdateAnime(
+                    detectedAnime.Id,
+                    indexNumber,
+                    Status.Completed,
+                    isRewatching: !rewatchComplete,
+                    numberOfTimesRewatched: rewatchCount,
+                    startDate: rewatchStartDate,
+                    endDate: rewatchEndDate,
+                    alternativeId: detectedAnime.AlternativeId,
+                    ids: _apiIds,
+                    isShow: true);
+                if (progressResponse == null) {
+                    _logger.LogError($"({ApiName}) Could not update rewatch progress");
+                }
+                return true;
             }
 
             if (overrideCheckRewatch ||
