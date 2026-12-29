@@ -77,6 +77,10 @@ namespace jellyfin_ani_sync.Helpers {
             };
         }
 
+        public static Task UpdateDatabaseIfNeeded(HttpClient httpClient, ILogger logger, string cacheDirectory) {
+            return EnsureDatabaseAvailable(httpClient, logger, cacheDirectory);
+        }
+
         private static async Task EnsureDatabaseAvailable(HttpClient httpClient, ILogger logger, string cacheDirectory) {
             await RefreshLock.WaitAsync();
             try {
@@ -115,6 +119,12 @@ namespace jellyfin_ani_sync.Helpers {
                         logger.LogInformation("Updated Fribb anime offline database with {Count} entries", downloadedEntries.Count);
                     }
                 } catch (Exception e) {
+                    _lastCheckedUtc = DateTimeOffset.UtcNow;
+                    try {
+                        await File.WriteAllTextAsync(lastCheckedPath, _lastCheckedUtc.Value.ToString("O", CultureInfo.InvariantCulture));
+                    } catch {
+                        // The in-memory timestamp still prevents repeated attempts during this process.
+                    }
                     logger.LogWarning(e, "Could not refresh Fribb anime offline database; continuing with the cached copy");
                 }
             } catch (Exception e) {
