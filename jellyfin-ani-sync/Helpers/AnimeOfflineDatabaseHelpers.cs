@@ -179,7 +179,7 @@ namespace jellyfin_ani_sync.Helpers {
             [JsonPropertyName("kitsu")] public int? Kitsu { get; set; }
         }
 
-        private class AnimeEntry {
+        public class AnimeEntry {
             [JsonPropertyName("mal_id")] public int? MyAnimeList { get; set; }
             [JsonPropertyName("anidb_id")] public int? AniDb { get; set; }
             [JsonPropertyName("anilist_id")] public int? AniList { get; set; }
