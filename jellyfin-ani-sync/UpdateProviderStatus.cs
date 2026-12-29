@@ -148,11 +148,12 @@ namespace jellyfin_ani_sync {
                     _logger.LogInformation(
                         $"MyAnimeList ID {retrievedMalId} found. Retrieving provider IDs from offline database...");
 
-                    _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromMetadataProvider(
+                    _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromOfflineDatabase(
                         _httpClientFactory.CreateClient(NamedClient.Default),
                         _logger,
                         retrievedMalId.Value,
-                        AnimeOfflineDatabaseHelpers.Source.Myanimelist);
+                        AnimeOfflineDatabaseHelpers.Source.Myanimelist,
+                        System.IO.Path.Combine(_applicationPaths.CachePath, "anisync"));
 
                     if (_apiIds is null)
                     {
@@ -181,11 +182,12 @@ namespace jellyfin_ani_sync {
                 {
                     _logger.LogInformation("AniList ID found. Retrieving provider IDs from offline database...");
 
-                    _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromMetadataProvider(
+                    _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromOfflineDatabase(
                         _httpClientFactory.CreateClient(NamedClient.Default),
                         _logger,
                         retrievedAniListId,
-                        AnimeOfflineDatabaseHelpers.Source.Anilist);
+                        AnimeOfflineDatabaseHelpers.Source.Anilist,
+                        System.IO.Path.Combine(_applicationPaths.CachePath, "anisync"));
 
                     if (_apiIds is null)
                     {
@@ -235,11 +237,12 @@ namespace jellyfin_ani_sync {
                     {
                         _logger.LogInformation($"Retrieving provider IDs from offline database for AniDb ID {aniDbId.aniDbId.Value}...");
 
-                        _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromMetadataProvider(
+                        _apiIds = await AnimeOfflineDatabaseHelpers.GetProviderIdsFromOfflineDatabase(
                             _httpClientFactory.CreateClient(NamedClient.Default),
                             _logger,
                             aniDbId.aniDbId.Value,
-                            AnimeOfflineDatabaseHelpers.Source.Anidb);
+                            AnimeOfflineDatabaseHelpers.Source.Anidb,
+                            System.IO.Path.Combine(_applicationPaths.CachePath, "anisync"));
 
                         if (_apiIds is null)
                         {
