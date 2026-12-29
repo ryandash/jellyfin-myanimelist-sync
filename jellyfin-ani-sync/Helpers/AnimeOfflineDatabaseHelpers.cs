@@ -179,7 +179,7 @@ namespace jellyfin_ani_sync.Helpers {
         private static DateTimeOffset? ReadLastChecked(string path) {
             if (!File.Exists(path)) return null;
             return DateTimeOffset.TryParse(File.ReadAllText(path), CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind, out DateTimeOffset value) ? value : null;
+                DateTimeStyles.None, out DateTimeOffset value) ? value : null;
         }
 
         public class OfflineDatabaseResponse {
