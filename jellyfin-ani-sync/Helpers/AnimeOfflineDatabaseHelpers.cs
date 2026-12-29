@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -92,7 +91,7 @@ namespace jellyfin_ani_sync.Helpers {
                     _lastCheckedUtc = ReadLastChecked(lastCheckedPath);
                 }
 
-                if (_lastCheckedUtc.HasValue && DateTimeOffset.UtcNow - _lastCheckedUtc.Value < RefreshInterval) {
+                if (_entries.Count > 0 && _lastCheckedUtc.HasValue && DateTimeOffset.UtcNow - _lastCheckedUtc.Value < RefreshInterval) {
                     return;
                 }
 
@@ -134,7 +133,7 @@ namespace jellyfin_ani_sync.Helpers {
                 return CreateIndex(DeserializeDatabase(File.ReadAllText(databasePath)));
             } catch (Exception e) {
                 logger.LogWarning(e, "Cached Fribb anime offline database could not be parsed");
-                return new Dictionary<int, AnimeEntry>();
+                return new Dictionary<(Source Source, int Id), AnimeEntry>();
             }
         }
 
