@@ -23,7 +23,7 @@ namespace jellyfin_ani_sync.Helpers {
             PropertyNameCaseInsensitive = true
         };
 
-        private static Dictionary<int, AnimeEntry> _entries = new Dictionary<int, AnimeEntry>();
+        private static Dictionary<(Source Source, int Id), AnimeEntry> _entries = new Dictionary<(Source Source, int Id), AnimeEntry>();
         private static string _loadedDirectory;
         private static bool _cacheLoaded;
         private static DateTimeOffset? _lastCheckedUtc;
@@ -39,7 +39,7 @@ namespace jellyfin_ani_sync.Helpers {
 
             await RefreshLock.WaitAsync();
             try {
-                if (_entries.TryGetValue(metadataId, out AnimeEntry entry)) {
+                if (_entries.TryGetValue((source, metadataId), out AnimeEntry entry)) {
                     malId = entry.MyAnimeList;
                     aniListId = entry.AniList;
                     aniDbId = entry.AniDb;
@@ -125,9 +125,9 @@ namespace jellyfin_ani_sync.Helpers {
             }
         }
 
-        private static Dictionary<int, AnimeEntry> LoadDatabase(string databasePath, ILogger logger) {
+        private static Dictionary<(Source Source, int Id), AnimeEntry> LoadDatabase(string databasePath, ILogger logger) {
             if (!File.Exists(databasePath)) {
-                return new Dictionary<int, AnimeEntry>();
+                return new Dictionary<(Source Source, int Id), AnimeEntry>();
             }
 
             try {
@@ -143,13 +143,13 @@ namespace jellyfin_ani_sync.Helpers {
                 ?? throw new JsonException("The anime database JSON was null.");
         }
 
-        private static Dictionary<int, AnimeEntry> CreateIndex(IEnumerable<AnimeEntry> entries) {
-            var index = new Dictionary<int, AnimeEntry>();
+        private static Dictionary<(Source Source, int Id), AnimeEntry> CreateIndex(IEnumerable<AnimeEntry> entries) {
+            var index = new Dictionary<(Source Source, int Id), AnimeEntry>();
             foreach (AnimeEntry entry in entries) {
                 foreach (Source source in Enum.GetValues(typeof(Source))) {
                     int? id = GetId(entry, source);
                     if (id.HasValue && id.Value > 0) {
-                        index.TryAdd(GetId(entry, source).Value, entry);
+                        index.TryAdd((source, id.Value), entry);
                     }
                 }
             }
